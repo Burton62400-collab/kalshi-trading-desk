@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>Kalshi 15-Minute Trading Desk</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131e2e;--panel2:#0e1827;--line:#26384f;--muted:#9aabc0;--text:#eef4fc;--green:#2bd49a;--red:#ff747c;--yellow:#f3c66d;--blue:#7db4ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
+main{max-width:900px;margin:auto;padding:14px 0 34px}.top,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}.top{margin:5px 0 14px;flex-wrap:wrap}.brand{font-size:14px;font-weight:850;letter-spacing:.05em}.pill{border:1px solid var(--line);border-radius:99px;padding:5px 9px;font-size:11px;color:var(--yellow);white-space:nowrap}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin:11px 0}.muted,.note{color:var(--muted)}.small{font-size:12px}.note{font-size:12px;line-height:1.5}.title{font-weight:800;font-size:17px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.metric{background:var(--panel2);border-radius:11px;padding:11px;min-width:0}.metric b{display:block;font-size:19px;margin-top:4px;overflow-wrap:anywhere}.status{display:inline-flex;align-items:center;gap:7px;font-size:12px}.led{width:8px;height:8px;border-radius:50%;background:var(--yellow)}.led.on{background:var(--green)}.led.off{background:var(--red)}
+button,select,input{font:inherit}button{border:1px solid var(--line);background:#1a2a40;color:var(--text);border-radius:11px;padding:10px 13px;font-weight:700;cursor:pointer}button.primary{background:#24568b;border-color:#3975b7}button.good{background:#155b46;border-color:#258b6b}button.danger{background:#612c37;border-color:#a34b58}button:disabled{opacity:.4;cursor:not-allowed}.tabs{display:flex;gap:7px;flex-wrap:wrap}.tabs button.active{background:#284d78;border-color:#568bc8}
+input,select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px;min-width:0;width:100%}label{display:block;color:var(--muted);font-size:12px}label input,label select{margin-top:5px}
+.market{background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:12px;margin-top:9px}.market h3{font-size:14px;line-height:1.35;margin:0 0 6px}.market .ticker{font-size:11px;color:var(--muted);overflow-wrap:anywhere}.market .prices{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:10px 0}.market .prices div{background:#142238;border-radius:8px;padding:8px;font-size:11px;color:var(--muted)}.market .prices b{display:block;color:var(--text);font-size:15px;margin-top:3px}.actions{display:flex;gap:7px}.actions button{flex:1;padding:9px 5px;font-size:12px}
+.analysts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.analyst{background:var(--panel2);border-radius:10px;padding:10px}.analyst b{font-size:12px;display:block}.analyst span{font-size:11px;color:var(--muted)}
+.log{max-height:240px;overflow:auto}.logitem{padding:9px 0;border-bottom:1px solid var(--line);font-size:12px}.logitem:last-child{border:0}
+.hidden{display:none!important}.warnbox{border:1px solid #765c2d;background:#332a1b;border-radius:11px;padding:11px;color:#f5d89a;font-size:12px;line-height:1.5}
+@media(min-width:680px){.grid.stats{grid-template-columns:repeat(4,minmax(0,1fr))}.analysts{grid-template-columns:repeat(5,minmax(0,1fr))}.marketgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.marketgrid .market{margin-top:9px}}
+@media(max-width:390px){main{padding-top:9px}.panel{padding:11px}.brand{font-size:12px}.market .prices b{font-size:13px}}
+</style>
+</head>
+<body>
+<main>
+ <div class="top"><div><div class="brand">KALSHI 15-MINUTE TRADING DESK</div><div class="small muted">Multi-market scanner · paper trading build</div></div><span class="pill">V1 · REAL ORDERS OFF</span></div>
+
+ <section class="panel">
+  <div class="row"><div class="title">Market scanner</div><div class="status"><i class="led" id="led"></i><span id="status">Not scanned yet</span></div></div>
+  <p class="note">Scans open Kalshi markets and filters for 15-minute series. Results depend on how each market is labeled in Kalshi's market metadata.</p>
+  <div class="row" style="flex-wrap:wrap;margin-top:10px">
+   <div class="tabs" id="filters"><button class="active" data-filter="all">All 15m</button><button data-filter="crypto">Crypto</button><button data-filter="other">Other</button></div>
+   <button class="primary" id="scan">Scan markets</button>
+  </div>
+  <div class="grid stats" style="margin-top:12px">
+   <div class="metric"><span class="small muted">15m markets found</span><b id="found">—</b></div>
+   <div class="metric"><span class="small muted">Open paper positions</span><b id="positionsCount">0</b></div>
+   <div class="metric"><span class="small muted">Paper exposure</span><b id="exposure">$0.00</b></div>
+   <div class="metric"><span class="small muted">Paper balance</span><b id="balance">$100.00</b></div>
+  </div>
+  <div id="marketList" class="marketgrid"><div class="note" style="padding:12px 0">Tap “Scan markets” to load current open markets. Internet access is required.</div></div>
+  <div class="note" id="scanNote" style="margin-top:10px">Market discovery is read-only. No account login or API key is used.</div>
+ </section>
+
+ <section class="panel">
+  <div class="row"><div class="title">Five-analyst decision team</div><span class="pill">Rule-based preview</span></div>
+  <div class="analysts">
+   <div class="analyst"><b>1 · Market structure</b><span>YES/NO prices, spread, liquidity</span></div>
+   <div class="analyst"><b>2 · Momentum</b><span>Recent price movement where available</span></div>
+   <div class="analyst"><b>3 · Time analyst</b><span>Time remaining and close window</span></div>
+   <div class="analyst"><b>4 · Opportunity ranker</b><span>Filters weak or illiquid setups</span></div>
+   <div class="analyst"><b>5 · Risk manager</b><span>Exposure and trade limits</span></div>
+  </div>
+  <p class="note">These are transparent rule-based modules, not five live AI model subscriptions yet. We should add real AI model APIs only after the scanner and paper results work reliably.</p>
+ </section>
+
+ <section class="panel">
+  <div class="row"><div class="title">Paper trading controls</div><span class="pill">SIMULATION ONLY</span></div>
+  <div class="grid" style="margin-top:10px">
+   <label>Paper balance ($)<input id="paperBalance" type="number" min="10" step="10" value="100"></label>
+   <label>Max total exposure (%)<input id="maxExposure" type="number" min="1" max="100" value="20"></label>
+   <label>Max per position ($)<input id="maxPosition" type="number" min="1" step="1" value="5"></label>
+   <label>Minimum signal score (%)<input id="minScore" type="number" min="50" max="95" value="75"></label>
+  </div>
+  <div class="row" style="margin-top:12px;flex-wrap:wrap">
+   <label style="display:flex;align-items:center;gap:8px;color:var(--text)"><input id="autoPaper" type="checkbox" style="width:auto"> Auto paper mode</label>
+   <button id="clearPositions" class="danger">Close all paper positions</button>
+  </div>
+  <p class="note">Auto paper mode is a simulation only. It does not send orders to Kalshi. The initial signal rules are deliberately conservative and are not evidence of a profitable strategy.</p>
+ </section>
+
+ <section class="panel">
+  <div class="row"><div class="title">Open paper positions</div><span class="small muted">Simulated fills at displayed market price</span></div>
+  <div id="positions" class="log"><div class="note">No paper positions yet.</div></div>
+ </section>
+ <section class="panel">
+  <div class="row"><div class="title">Activity log</div><button id="clearLog">Clear</button></div>
+  <div id="log" class="log"><div class="note">Scanner and paper-trading activity will appear here.</div></div>
+ </section>
+ <div class="warnbox"><b>Important safety boundary:</b> This build does not place real trades. Real Kalshi execution requires a secure server-side component to protect your private signing key, verify account permissions, enforce risk limits, and submit/cancel orders. Never paste a Kalshi private key into this HTML file or a browser page. Test in paper mode first.</div>
+ <footer class="note" style="text-align:center;padding:14px">Data may be delayed, incomplete, or unavailable. A signal score is not a win probability or a guarantee.</footer>
+</main>
+<script>
+(()=>{
+ const $=id=>document.getElementById(id);
+ const API_HOSTS=['https://api.elections.kalshi.com/trade-api/v2','https://external-api.kalshi.com/trade-api/v2'];
+ let markets=[],filter='all',positions=[],logItems=[],balance=100,autoSeen=new Set(),scanBusy=false;
+ const money=n=>'$'+Number(n||0).toFixed(2);
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function log(s){logItems.unshift(new Date().toLocaleTimeString()+' · '+s);logItems=logItems.slice(0,60);$('log').innerHTML=logItems.map(x=>'<div class="logitem">'+esc(x)+'</div>').join('');}
+ function setStatus(s,mode=''){ $('status').textContent=s;$('led').className='led '+mode; }
+ function num(v){if(v===null||v===undefined||v==='')return null;let n=Number(v);return Number.isFinite(n)?n:null;}
+ function cents(v){let n=num(v);if(n===null)return null;return n>1?n/100:n;}
+ function is15(m){
+   const hay=[m.ticker,m.event_ticker,m.series_ticker,m.title,m.subtitle,m.rules_primary,m.rules_secondary].filter(Boolean).join(' ').toLowerCase();
+   return /15\s?[-_]?\s?(min|minute|m)\b|15m\b|15min|15_min/.test(hay) ||
+     /(?:btc|eth|bitcoin|ethereum)[-_]?(?:updown|up_down|15m)/i.test(hay);
+ }
+ function category(m){const h=[m.ticker,m.event_ticker,m.title,m.subtitle].join(' ').toLowerCase();return /btc|bitcoin|eth|ethereum|crypto|solana|doge|xrp/i.test(h)?'crypto':'other';}
+ function marketPrice(m){
+   const bid=cents(m.yes_bid_dollars??m.yes_bid),ask=cents(m.yes_ask_dollars??m.yes_ask),last=cents(m.last_price_dollars??m.last_price);
+   const mid=bid!==null&&ask!==null?(bid+ask)/2:(last!==null?last:(bid!==null?bid:ask));
+   return {bid,ask,last,mid,spread:bid!==null&&ask!==null?ask-bid:null};
+ }
+ function score(m){
+   const p=marketPrice(m);let s=50,why=[];
+   if(p.mid!==null){if(p.mid>=.70){s+=8;why.push('YES price consensus is high');}else if(p.mid<=.30){s+=8;why.push('NO price consensus is high');}else why.push('price consensus is mixed');}
+   if(p.spread!==null){if(p.spread<=.04){s+=10;why.push('tight spread');}else if(p.spread>=.15){s-=15;why.push('wide spread');}}
+   const vol=num(m.volume_24h_fp??m.volume_24h??m.volume)||0;
+   if(vol>=1000)s+=7;else if(vol<50)s-=8;
+   const close=m.close_time?Date.parse(m.close_time):NaN;
+   if(Number.isFinite(close)){const mins=(close-Date.now())/60000;if(mins<1)s-=30;else if(mins<3)s-=10;else if(mins>15)s-=3;}
+   s=Math.max(0,Math.min(95,s));
+   return {score:s,why:why.join('; ')||'insufficient market data'};
+ }
+ function fmtPrice(v){return v===null?'—':Math.round(v*100)+'¢';}
+ function visibleMarkets(){return markets.filter(m=>filter==='all'||(filter==='crypto'?category(m)==='crypto':category(m)==='other'));}
+ function renderMarkets(){
+   const arr=visibleMarkets();$('found').textContent=markets.length;
+   if(!arr.length){$('marketList').innerHTML='<div class="note" style="padding:12px 0">No matching open 15-minute markets found in the latest scan. Try scanning again later.</div>';return;}
+   $('marketList').innerHTML=arr.map(m=>{
+     const p=marketPrice(m),sc=score(m),close=m.close_time?Date.parse(m.close_time):NaN;
+     const mins=Number.isFinite(close)?Math.max(0,Math.round((close-Date.now())/60000))+'m left':'close time n/a';
+     const title=m.title||m.subtitle||m.ticker||'Untitled market';
+     return `<article class="market"><h3>${esc(title)}</h3><div class="ticker">${esc(m.ticker||'')} · ${esc(category(m))} · ${mins}</div>
+      <div class="prices"><div>YES bid<b>${fmtPrice(p.bid)}</b></div><div>YES ask<b>${fmtPrice(p.ask)}</b></div><div>Last price<b>${fmtPrice(p.last)}</b></div></div>
+      <div class="row small"><span>Rule score: <b>${sc.score}/100</b></span><span class="muted">${esc(sc.why)}</span></div>
+      <div class="actions" style="margin-top:9px"><button class="good" data-trade="yes" data-ticker="${esc(m.ticker)}">Paper YES</button><button class="danger" data-trade="no" data-ticker="${esc(m.ticker)}">Paper NO</button></div>
+     </article>`;
+   }).join('');
+   $('marketList').querySelectorAll('[data-trade]').forEach(b=>b.addEventListener('click',()=>openPaper(b.dataset.ticker,b.dataset.trade)));
+ }
+ async function loadOpenMarkets(base){
+   let all=[],cursor='',pages=0;
+   do{
+     const url=new URL(base+'/markets');
+     url.searchParams.set('status','open');url.searchParams.set('limit','1000');
+     if(cursor)url.searchParams.set('cursor',cursor);
+     const res=await fetch(url.toString(),{cache:'no-store',mode:'cors'});
+     if(!res.ok)throw new Error('HTTP '+res.status+' from '+new URL(base).host);
+     const data=await res.json();
+     if(!data||!Array.isArray(data.markets))throw new Error('Unexpected response from '+new URL(base).host);
+     all=all.concat(data.markets);cursor=data.cursor||'';pages++;
+   }while(cursor&&pages<8);
+   return {all,pages,cursor};
+ }
+ async function fetchMarkets(){
+   if(scanBusy)return;scanBusy=true;$('scan').disabled=true;setStatus('Scanning open markets…');
+   const errors=[];
+   try{
+     let result=null,usedHost='';
+     for(const base of API_HOSTS){
+       try{result=await loadOpenMarkets(base);usedHost=new URL(base).host;break;}
+       catch(e){errors.push(e.message);}
+     }
+     if(!result)throw new Error(errors.join(' | ')||'Both public market-data hosts failed');
+     const {all,pages,cursor}=result;
+     markets=all.filter(is15);
+     markets.sort((a,b)=>score(b).score-score(a).score);
+     renderMarkets();setStatus('Market data loaded','on');
+     $('scanNote').textContent=`Connected to ${usedHost}. Checked ${all.length} open markets across ${pages} page(s); found ${markets.length} matching 15-minute markets. ${cursor?'More pages remain; scan limit reached.':''} Last scan: ${new Date().toLocaleTimeString()}.`;
+     log(`Scan complete via ${usedHost}: ${markets.length} matching 15-minute markets found from ${all.length} open markets.`);
+     runAutoPaper();
+   }catch(e){
+     setStatus('Scan failed','off');
+     $('scanNote').textContent='Market-data connection failed: '+e.message+'. This can happen if Safari/network access or cross-origin browser access is blocked. No trades were sent.';
+     log('Scan error: '+e.message);
+   }finally{scanBusy=false;$('scan').disabled=false;}
+ }
+ function exposure(){return positions.reduce((a,p)=>a+p.cost,0);}
+ function updateStats(){
+   $('positionsCount').textContent=positions.length;$('exposure').textContent=money(exposure());$('balance').textContent=money(balance);
+   $('positions').innerHTML=positions.length?positions.map(p=>`<div class="logitem"><b>${esc(p.side.toUpperCase())}</b> · ${esc(p.ticker)}<br><span class="muted">${p.count} contracts · ${money(p.cost)} simulated cost · ${esc(p.time)}</span></div>`).join(''):'<div class="note">No paper positions yet.</div>';
+ }
+ function openPaper(ticker,side){
+   const m=markets.find(x=>x.ticker===ticker);if(!m)return;
+   const p=marketPrice(m),price=side==='yes'?(p.ask??p.mid):(p.bid!==null?1-p.bid:(p.mid!==null?1-p.mid:null));
+   if(price===null||price<=0||price>=1){log('Skipped '+ticker+': no usable quote.');return;}
+   const maxExp=balance*(Math.max(1,Math.min(100,num($('maxExposure').value)||20))/100);
+   const remaining=Math.max(0,maxExp-exposure()),per=Math.max(1,num($('maxPosition').value)||5),cost=Math.min(per,remaining,balance);
+   if(cost<1){log('Risk limit reached; no additional paper position opened.');return;}
+   const count=Math.max(1,Math.floor(cost/price));const actualCost=count*price;
+   if(actualCost>remaining+0.001||actualCost>balance+0.001){log('Skipped '+ticker+': contract size exceeds remaining exposure limit.');return;}
+   balance-=actualCost;positions.push({ticker,side,count,cost:actualCost,time:new Date().toLocaleTimeString(),price});
+   updateStats();log(`Paper ${side.toUpperCase()} opened: ${ticker}, ${count} contracts at ${fmtPrice(price)}; cost ${money(actualCost)}.`);
+ }
+ function runAutoPaper(){
+   if(!$('autoPaper').checked)return;
+   const min=Math.max(50,Math.min(95,num($('minScore').value)||75));
+   for(const m of markets){
+     if(autoSeen.has(m.ticker)||positions.some(p=>p.ticker===m.ticker))continue;
+     const sc=score(m),p=marketPrice(m);
+     if(sc.score<min||p.mid===null||p.spread===null||p.spread>.08)continue;
+     const side=p.mid>=.70?'yes':p.mid<=.30?'no':null;if(!side)continue;
+     autoSeen.add(m.ticker);openPaper(m.ticker,side);
+   }
+ }
+ $('scan').addEventListener('click',fetchMarkets);
+ $('filters').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{filter=b.dataset.filter;$('filters').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));renderMarkets();}));
+ $('autoPaper').addEventListener('change',()=>{log('Auto paper mode '+($('autoPaper').checked?'enabled':'disabled')+'.');runAutoPaper();});
+ ['maxExposure','maxPosition','minScore'].forEach(id=>$(id).addEventListener('change',runAutoPaper));
+ $('paperBalance').addEventListener('change',()=>{balance=Math.max(0,num($('paperBalance').value)||100);updateStats();});
+ $('clearPositions').addEventListener('click',()=>{const recovered=positions.reduce((a,p)=>a+p.cost,0);balance+=recovered;positions=[];updateStats();log('All paper positions closed at original simulated cost (no profit/loss modeled).');});
+ $('clearLog').addEventListener('click',()=>{logItems=[];$('log').innerHTML='<div class="note">Log cleared.</div>';});
+ updateStats();
+ // Refresh market discovery every 60 seconds while this page remains open.
+ fetchMarkets();setInterval(()=>{if(!document.hidden)fetchMarkets();},60000);
+})();
+</script>
+</body>
+</html>
